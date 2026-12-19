@@ -320,6 +320,31 @@ tr.link{cursor:pointer}tr.link:hover td{background:#fdf2f2}
 .sd.on{background:var(--up)}
 .badge-none{background:#f1e9e9;color:var(--muted)}
 .pat-sub{display:block;font-size:11.5px;color:var(--muted);margin-top:2px;white-space:normal}
+:root{--gold:#b7791f}
+.chart .bar.cb{fill:var(--gold)}
+.cb-dlg{border:1px solid var(--line);border-radius:12px;padding:0;width:min(660px,94vw);max-height:92vh;overflow:auto;box-shadow:0 20px 60px rgba(40,20,20,.25)}
+.cb-dlg::backdrop{background:rgba(40,20,20,.4)}
+.cb-form{padding:20px 22px}
+.cb-form h3{margin:0 0 14px;font-size:18px;color:var(--accent-dark)}
+.cb-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}
+.cb-grid .span2{grid-column:1/-1}
+.cb-form label{font-size:13px;font-weight:600;color:var(--muted);display:block}
+.cb-form input,.cb-form select,.cb-form textarea{width:100%;margin-top:4px;border:1px solid var(--line);border-radius:8px;padding:9px 11px;font:inherit;background:#fff;font-weight:400;color:var(--ink)}
+.cb-row{display:grid;grid-template-columns:1fr 110px 34px;gap:8px;margin-top:6px}
+.cb-row input,.cb-row select{margin-top:0}
+.cb-x{padding:4px 0}
+.cb-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.cb-prev{font-size:12.5px;color:var(--muted)}
+.cb-warn{font-size:12.5px;color:var(--warn)}
+.warnt{color:var(--warn)}
+.cb-tbl td,.cb-tbl th{vertical-align:top}
+.cb-tbl td.num,.cb-tbl th.num{text-align:right;white-space:nowrap}
+.cb-tbl td.act{white-space:nowrap}
+.cb-tbl td.act button{padding:3px 9px;font-size:12.5px;margin-left:4px}
+.sow summary{cursor:pointer;color:var(--ink);max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sow[open] summary{white-space:normal}
+.sow div{white-space:pre-wrap;color:var(--muted);font-size:13px;max-width:320px;margin-top:4px}
+@media(max-width:560px){.cb-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -355,6 +380,10 @@ tr.link{cursor:pointer}tr.link:hover td{background:#fdf2f2}
         <button id="tTgt" class="nav-btn" onclick="setTab('tgt')">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>
           <span data-i18n="tabTgt">Target</span>
+        </button>
+        <button id="tCb" class="nav-btn" onclick="setTab('cb')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>
+          <span data-i18n="tabCb">Kerja Sama</span>
         </button>
       </nav>
     </div>
@@ -465,9 +494,26 @@ tr.link{cursor:pointer}tr.link:hover td{background:#fdf2f2}
         </div>
         <div id="tOut"><div class="empty" data-i18n="loadingTgt">Memuat data target…</div></div>
       </div>
+
+      <!-- TAB 6: PAID COLLABORATIONS -->
+      <div id="vCb" class="hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+          <div>
+            <h2 data-i18n="cbTitle">Kerja Sama Berbayar</h2>
+            <div class="h" data-i18n="cbSub">Catat kerja sama berbayar dengan kreator. Revenue agency otomatis masuk ke halaman Pendapatan.</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button onclick="loadCollab(true)" data-i18n="btnRefresh">Muat Ulang</button>
+            <button class="primary" onclick="cbOpen('')" data-i18n="cbAdd">+ Tambah Kerja Sama</button>
+          </div>
+        </div>
+        <div id="cbOut"><div class="empty" data-i18n="cbLoading">Memuat data kerja sama…</div></div>
+      </div>
     </div>
   </div>
 </div>
+
+<dialog id="cbDlg" class="cb-dlg"></dialog>
 
 <div id="login" class="login hidden" role="dialog" aria-modal="true" aria-labelledby="lgT">
   <form class="login-card" onsubmit="doLogin(event)">
@@ -491,6 +537,7 @@ async function run(fn, arg) {
   if (fn === 'findChannels') { p.set('action', 'find'); p.set('q', arg || ''); }
   else if (fn === 'getIndex') p.set('action', 'index');
   else if (fn === 'getTarget') p.set('action', 'target');
+  else if (fn === 'getCollab') p.set('action', 'collab');
   else p.set('action', 'revenue');
   const res = await fetch('/api/data?' + p.toString());
   if (res.status === 401) { showLogin(); throw new Error(t('loginNeeded')); }
@@ -702,6 +749,64 @@ const I18N = {
     qExact4Sub: 'Batas minimum (4 video/bln)',
     qOver4: 'Upload > 4 Video',
     qOver4Sub: 'Target terlampaui (5+ video/bln)',
+    tabCb: 'Kerja Sama',
+    cbTitle: 'Kerja Sama Berbayar',
+    cbSub: 'Catat kerja sama berbayar dengan kreator. Revenue agency otomatis masuk ke halaman Pendapatan.',
+    cbAdd: '+ Tambah Kerja Sama',
+    cbLoading: 'Memuat data kerja sama…',
+    cbEmpty: 'Belum ada data kerja sama.',
+    cbSearch: 'Cari username, ID, atau SOW',
+    cbAllMonths: 'Semua bulan',
+    cbStatCount: 'Jumlah kerja sama',
+    cbStatDeal: 'Total nilai kerja sama',
+    cbStatAgency: 'Total revenue agency',
+    cbStatCreator: 'Total revenue creator',
+    cbColMonth: 'Bulan',
+    cbColCreator: 'Creator',
+    cbColDel: 'Deliverables',
+    cbColDeal: 'Nilai Kerjasama',
+    cbColCr: 'Revenue Creator',
+    cbColAg: 'Revenue Agency',
+    cbColSow: 'SOW',
+    cbColBy: 'Dicatat oleh',
+    cbEdit: 'Edit',
+    cbDelete: 'Hapus',
+    cbRoleStaff: 'Kamu hanya bisa mengubah dan menghapus data yang kamu catat sendiri.',
+    cbRoleAdmin: 'Sebagai admin, kamu bisa mengubah dan menghapus semua data.',
+    cbFormAdd: 'Tambah Kerja Sama',
+    cbFormEdit: 'Ubah Kerja Sama',
+    cbFMonth: 'Bulan pendapatan',
+    cbFCur: 'Mata uang',
+    cbFId: 'Channel ID',
+    cbFUser: 'Username',
+    cbFDel: 'Deliverables',
+    cbFType: 'Pilih deliverable',
+    cbFQty: 'Jumlah',
+    cbFAddRow: '+ Tambah deliverable',
+    cbFDeal: 'Nilai Kerjasama',
+    cbFCr: 'Revenue Creator',
+    cbFAg: 'Revenue Agency',
+    cbFAgAuto: 'Terisi otomatis: Nilai Kerjasama − Revenue Creator. Ubah jika berbeda.',
+    cbFSow: 'SOW (Scope of Work)',
+    cbFSave: 'Simpan',
+    cbSaving: 'Menyimpan…',
+    cbFCancel: 'Batal',
+    cbLinked: '{n} — terhubung dengan data kreator',
+    cbNotLinked: 'Belum ada di data GMV. Tetap bisa disimpan.',
+    cbWarnSum: 'Revenue Creator + Revenue Agency melebihi Nilai Kerjasama.',
+    cbErrMonth: 'Pilih bulan pendapatan.',
+    cbErrId: 'Channel ID tidak valid (harus diawali UC dan 24 karakter).',
+    cbErrUser: 'Username wajib diisi.',
+    cbErrDel: 'Isi minimal satu deliverable dengan jumlah 1 atau lebih.',
+    cbErrDup: 'Jenis deliverable tidak boleh dipilih dua kali.',
+    cbErrNum: '{f} harus angka 0 atau lebih.',
+    cbErrSow: 'SOW wajib diisi.',
+    cbConfirmDelete: 'Hapus kerja sama ini?',
+    cbCol: 'Kerja Sama',
+    cbLegend: 'Kerja sama berbayar',
+    cbRevCard: 'Revenue Kerja Sama Berbayar',
+    cbRevCardSub: '{n} kerja sama (revenue agency)',
+    totalAgencySub3: 'Pendapatan {pc}% GMV {a} + bonus enrollment {b} + kerja sama {c}',
     upViewSummary: 'Ringkasan Bulanan',
     upViewPattern: 'Pola Upload',
     patAll: 'Semua kreator',
@@ -908,6 +1013,64 @@ const I18N = {
     qExact4Sub: 'Minimum threshold (4 videos/mo)',
     qOver4: 'Upload > 4 Videos',
     qOver4Sub: 'Above target (5+ videos/mo)',
+    tabCb: 'Collaborations',
+    cbTitle: 'Paid Collaborations',
+    cbSub: 'Record paid collaborations with creators. The agency revenue flows into the Revenue page automatically.',
+    cbAdd: '+ Add Collaboration',
+    cbLoading: 'Loading collaborations…',
+    cbEmpty: 'No collaborations recorded yet.',
+    cbSearch: 'Search username, ID or SOW',
+    cbAllMonths: 'All months',
+    cbStatCount: 'Collaborations',
+    cbStatDeal: 'Total deal value',
+    cbStatAgency: 'Total agency revenue',
+    cbStatCreator: 'Total creator revenue',
+    cbColMonth: 'Month',
+    cbColCreator: 'Creator',
+    cbColDel: 'Deliverables',
+    cbColDeal: 'Deal Value',
+    cbColCr: 'Creator Revenue',
+    cbColAg: 'Agency Revenue',
+    cbColSow: 'SOW',
+    cbColBy: 'Recorded by',
+    cbEdit: 'Edit',
+    cbDelete: 'Delete',
+    cbRoleStaff: 'You can only edit and delete entries you recorded yourself.',
+    cbRoleAdmin: 'As an admin, you can edit and delete all entries.',
+    cbFormAdd: 'Add Collaboration',
+    cbFormEdit: 'Edit Collaboration',
+    cbFMonth: 'Revenue month',
+    cbFCur: 'Currency',
+    cbFId: 'Channel ID',
+    cbFUser: 'Username',
+    cbFDel: 'Deliverables',
+    cbFType: 'Choose deliverable',
+    cbFQty: 'Quantity',
+    cbFAddRow: '+ Add deliverable',
+    cbFDeal: 'Deal Value',
+    cbFCr: 'Creator Revenue',
+    cbFAg: 'Agency Revenue',
+    cbFAgAuto: 'Filled automatically: Deal Value − Creator Revenue. Change it if different.',
+    cbFSow: 'SOW (Scope of Work)',
+    cbFSave: 'Save',
+    cbSaving: 'Saving…',
+    cbFCancel: 'Cancel',
+    cbLinked: '{n} — linked to creator data',
+    cbNotLinked: 'Not in the GMV data yet. You can still save it.',
+    cbWarnSum: 'Creator Revenue + Agency Revenue is more than the Deal Value.',
+    cbErrMonth: 'Choose the revenue month.',
+    cbErrId: 'Invalid Channel ID (must start with UC and be 24 characters).',
+    cbErrUser: 'Username is required.',
+    cbErrDel: 'Add at least one deliverable with a quantity of 1 or more.',
+    cbErrDup: 'A deliverable type cannot be chosen twice.',
+    cbErrNum: '{f} must be a number, 0 or more.',
+    cbErrSow: 'SOW is required.',
+    cbConfirmDelete: 'Delete this collaboration?',
+    cbCol: 'Collaborations',
+    cbLegend: 'Paid collaborations',
+    cbRevCard: 'Paid Collaboration Revenue',
+    cbRevCardSub: '{n} collaborations (agency revenue)',
+    totalAgencySub3: '{pc}% of GMV {a} + enrollment bonus {b} + collaborations {c}',
     upViewSummary: 'Monthly Summary',
     upViewPattern: 'Upload Pattern',
     patAll: 'All creators',
@@ -973,7 +1136,11 @@ let S = {
   rsort: 'total',
   rdir: -1,
   rq: '',
-  ronly: true
+  ronly: true,
+  cb: null,
+  cbMonth: 'ALL',
+  cbq: '',
+  cbForm: null
 };
 let IDX = [], SG = {items:[], i:-1, s:0, e:0};
 
@@ -1021,7 +1188,7 @@ function fallbackCopy(val, cb) {
 
 /* Exchange Rate Helpers */
 const baseFx = () => {
-  const x = S.rev || S.r || S.tgt;
+  const x = S.rev || S.r || S.tgt || S.cb;
   return (x && x.fx) ? x.fx : 18000;
 };
 const activeFx = () => S.customFx || baseFx();
@@ -1040,6 +1207,7 @@ function rerenderAll() {
   upRender();
   revRender();
   tgtRender();
+  cbRender();
 }
 
 function applyFx() {
@@ -1107,13 +1275,16 @@ function setTab(tab) {
   $('tUp').classList.toggle('on', tab === 'up');
   $('tRev').classList.toggle('on', tab === 'rev');
   $('tTgt').classList.toggle('on', tab === 'tgt');
+  $('tCb').classList.toggle('on', tab === 'cb');
   $('vFind').classList.toggle('hidden', tab !== 'find');
   $('vGmv').classList.toggle('hidden', tab !== 'gmv');
   $('vUp').classList.toggle('hidden', tab !== 'up');
   $('vRev').classList.toggle('hidden', tab !== 'rev');
   $('vTgt').classList.toggle('hidden', tab !== 'tgt');
+  $('vCb').classList.toggle('hidden', tab !== 'cb');
   if ((tab === 'gmv' || tab === 'up' || tab === 'rev') && !S.rev) loadData();
   if (tab === 'tgt') loadTarget();
+  if (tab === 'cb') loadCollab();
 }
 
 function setCur(c) {
@@ -1477,6 +1648,210 @@ function gmvRender() {
     const inp = $('gq');
     if (inp) { inp.focus(); inp.setSelectionRange(cursorPos, cursorPos); }
   }
+}
+
+/* ----- TAB 6: PAID COLLABORATIONS ----- */
+const fmtCur = (n, cur) => new Intl.NumberFormat(cur === 'IDR' ? 'id-ID' : 'en-US', { style: 'currency', currency: cur, maximumFractionDigits: cur === 'IDR' ? 0 : 2 }).format(n || 0);
+const cbUsd = (amount, cur) => cur === 'USD' ? amount : amount / activeFx(); // money() takes USD and converts for display
+const CB_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const cbMonthLabel = ym => { const q = String(ym).split('-'); return q.length === 2 ? mShort(CB_MONTHS[Number(q[1]) - 1]) + ' ' + q[0] : ym; };
+
+async function loadCollab(force) {
+  if (!force && S.cb) { cbRender(); return; }
+  $('cbOut').innerHTML = '<div class="empty">' + esc(t('cbLoading')) + '</div>';
+  try {
+    S.cb = await run('getCollab');
+    syncFxUI();
+    applyStaticLang();
+    cbSyncRevenue();
+    cbRender();
+  } catch (e) {
+    $('cbOut').innerHTML = '<div class="miss">' + esc(e.message || e) + '</div>';
+  }
+}
+
+// keeps the Pendapatan page in step with the list without another slow request
+function cbSyncRevenue() {
+  if (!S.rev || !S.cb) return;
+  S.rev.collab = S.cb.records.map(x => ({ id: x.channelId, username: x.username, month: x.month, currency: x.currency, agency: x.agencyRevenue }));
+  revRender();
+}
+
+function cbRender() {
+  const d = S.cb;
+  if (!d) return;
+  const wasFocused = document.activeElement && document.activeElement.id === 'cbq';
+  const pos = wasFocused ? document.activeElement.selectionStart : 0;
+  const months = [...new Set(d.records.map(x => x.month))].sort().reverse();
+  if (S.cbMonth !== 'ALL' && months.indexOf(S.cbMonth) < 0) S.cbMonth = 'ALL';
+  const qs = S.cbq.toLowerCase();
+  const list = d.records.filter(x => (S.cbMonth === 'ALL' || x.month === S.cbMonth) && (!qs || (x.username + ' ' + x.channelId + ' ' + x.sow).toLowerCase().includes(qs)));
+  const sum = f => list.reduce((s, x) => s + cbUsd(x[f], x.currency), 0);
+  const amt = (x, f) => '<span title="' + esc(fmtCur(x[f], x.currency)) + '">' + money(cbUsd(x[f], x.currency)) + '</span>';
+  const delText = x => d.deliverables.filter(k => x.deliverables[k] > 0).map(k => esc(k) + ' ×' + x.deliverables[k]).join('<br>');
+
+  const stats = '<div class="stats">'
+    + '<div class="stat"><b>' + num(list.length) + '</b><span>' + esc(t('cbStatCount')) + '</span></div>'
+    + '<div class="stat"><b>' + money(sum('dealValue')) + '</b><span>' + esc(t('cbStatDeal')) + '</span></div>'
+    + '<div class="stat"><b class="rev-val">' + money(sum('agencyRevenue')) + '</b><span>' + esc(t('cbStatAgency')) + '</span></div>'
+    + '<div class="stat"><b>' + money(sum('creatorRevenue')) + '</b><span>' + esc(t('cbStatCreator')) + '</span></div></div>';
+  const tools = '<div class="tools" style="margin-top:14px">'
+    + '<select id="cbMonthSel" aria-label="' + esc(t('cbColMonth')) + '" onchange="S.cbMonth=this.value;cbRender()"><option value="ALL">' + esc(t('cbAllMonths')) + '</option>'
+    + months.map(m => '<option value="' + esc(m) + '"' + (S.cbMonth === m ? ' selected' : '') + '>' + esc(cbMonthLabel(m)) + '</option>').join('') + '</select>'
+    + '<input id="cbq" value="' + esc(S.cbq) + '" placeholder="' + esc(t('cbSearch')) + '" aria-label="' + esc(t('cbSearch')) + '" oninput="S.cbq=this.value;cbRender()"></div>';
+  const table = list.length
+    ? '<div class="card scroll"><table class="cb-tbl"><thead><tr><th>' + esc(t('cbColMonth')) + '</th><th>' + esc(t('cbColCreator')) + '</th><th>' + esc(t('cbColDel')) + '</th>'
+      + '<th class="num">' + esc(t('cbColDeal')) + '</th><th class="num">' + esc(t('cbColCr')) + '</th><th class="num">' + esc(t('cbColAg')) + '</th><th>' + esc(t('cbColSow')) + '</th><th>' + esc(t('cbColBy')) + '</th><th></th></tr></thead><tbody>'
+      + list.map(x => '<tr><td style="white-space:nowrap">' + esc(cbMonthLabel(x.month)) + '</td>'
+        + '<td><b>' + esc(x.username) + '</b><span class="pat-sub">' + esc(x.channelId) + '</span></td>'
+        + '<td>' + delText(x) + '</td>'
+        + '<td class="num">' + amt(x, 'dealValue') + '</td><td class="num">' + amt(x, 'creatorRevenue') + '</td><td class="num"><b>' + amt(x, 'agencyRevenue') + '</b></td>'
+        + '<td><details class="sow"><summary>' + esc(x.sow) + '</summary><div>' + esc(x.sow) + '</div></details></td>'
+        + '<td>' + esc(x.createdBy) + '<span class="pat-sub">' + esc((x.createdAt || '').slice(0, 10)) + '</span></td>'
+        + '<td class="act">' + (x.canEdit ? '<button onclick="cbOpen(\'' + esc(x.id) + '\')">' + esc(t('cbEdit')) + '</button><button onclick="cbDelete(\'' + esc(x.id) + '\')">' + esc(t('cbDelete')) + '</button>' : '') + '</td></tr>').join('')
+      + '</tbody></table></div>'
+    : '<div class="card"><div class="empty">' + esc(t('cbEmpty')) + '</div></div>';
+  $('cbOut').innerHTML = stats + tools + table + '<div class="h">' + esc(t(d.me.role === 'admin' ? 'cbRoleAdmin' : 'cbRoleStaff')) + '</div>';
+  if (wasFocused) { const el = $('cbq'); el.focus(); el.setSelectionRange(pos, pos); }
+}
+
+/* ----- the form ----- */
+function cbRowsHtml() {
+  const types = S.cb.deliverables, rows = S.cbForm.rows;
+  return rows.map((r, i) => {
+    const used = rows.filter((x, j) => j !== i).map(x => x.type);
+    return '<div class="cb-row"><select aria-label="' + esc(t('cbFType')) + '" onchange="cbRowType(' + i + ',this.value)"><option value="">' + esc(t('cbFType')) + '</option>'
+      + types.map(k => '<option value="' + esc(k) + '"' + (r.type === k ? ' selected' : '') + (used.indexOf(k) > -1 ? ' disabled' : '') + '>' + esc(k) + '</option>').join('')
+      + '</select><input type="number" min="1" step="1" inputmode="numeric" placeholder="' + esc(t('cbFQty')) + '" value="' + esc(r.qty) + '" oninput="S.cbForm.rows[' + i + '].qty=this.value" aria-label="' + esc(t('cbFQty')) + '">'
+      + (rows.length > 1 ? '<button type="button" class="cb-x" onclick="cbDelRow(' + i + ')" aria-label="Remove">✕</button>' : '<span></span>') + '</div>';
+  }).join('');
+}
+function cbRefreshRows() {
+  $('cbDel').innerHTML = cbRowsHtml();
+  $('cbAddRow').classList.toggle('hidden', S.cbForm.rows.length >= S.cb.deliverables.length);
+}
+function cbAddRow() { S.cbForm.rows.push({ type: '', qty: '' }); cbRefreshRows(); }
+function cbDelRow(i) { S.cbForm.rows.splice(i, 1); cbRefreshRows(); }
+function cbRowType(i, v) { S.cbForm.rows[i].type = v; cbRefreshRows(); }
+
+function cbOpen(id) {
+  const d = S.cb;
+  if (!d) return;
+  const rec = id ? d.records.find(x => x.id === id) : null;
+  const rows = rec ? d.deliverables.filter(k => rec.deliverables[k] > 0).map(k => ({ type: k, qty: rec.deliverables[k] })) : [];
+  S.cbForm = { id: rec ? rec.id : '', rows: rows.length ? rows : [{ type: '', qty: '' }], agTouched: !!rec };
+  const dt = new Date(), ym = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0');
+  const v = (x, fb) => esc(x == null ? fb : x);
+  $('cbDlg').innerHTML = '<form class="cb-form" onsubmit="cbSubmit(event)" novalidate>'
+    + '<h3>' + esc(t(rec ? 'cbFormEdit' : 'cbFormAdd')) + '</h3><div class="cb-grid">'
+    + '<label>' + esc(t('cbFMonth')) + '<input type="month" id="cbMonthIn" value="' + v(rec && rec.month, ym) + '"></label>'
+    + '<label>' + esc(t('cbFCur')) + '<select id="cbCur" onchange="cbPreview()">' + d.currencies.map(c => '<option' + ((rec ? rec.currency : 'IDR') === c ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select></label>'
+    + '<label class="span2">' + esc(t('cbFId')) + '<input id="cbId" list="cbIds" autocomplete="off" placeholder="UC…" value="' + v(rec && rec.channelId, '') + '" oninput="cbLinkId()"></label>'
+    + '<label class="span2">' + esc(t('cbFUser')) + '<input id="cbUser" list="cbNames" autocomplete="off" placeholder="@username" value="' + v(rec && rec.username, '') + '" oninput="cbLinkUser()"></label>'
+    + '<div id="cbLink" class="h span2"></div>'
+    + '<div class="span2"><label>' + esc(t('cbFDel')) + '</label><div id="cbDel"></div><button type="button" id="cbAddRow" onclick="cbAddRow()" style="margin-top:8px">' + esc(t('cbFAddRow')) + '</button></div>'
+    + '<label>' + esc(t('cbFDeal')) + '<input type="number" min="0" step="any" id="cbDeal" value="' + v(rec && rec.dealValue, '') + '" oninput="cbCalc(\'deal\')"></label>'
+    + '<label>' + esc(t('cbFCr')) + '<input type="number" min="0" step="any" id="cbCr" value="' + v(rec && rec.creatorRevenue, '') + '" oninput="cbCalc(\'cr\')"></label>'
+    + '<label class="span2">' + esc(t('cbFAg')) + '<input type="number" min="0" step="any" id="cbAg" value="' + v(rec && rec.agencyRevenue, '') + '" oninput="cbCalc(\'ag\')"></label>'
+    + '<div class="span2"><div class="cb-prev">' + esc(t('cbFAgAuto')) + '</div><div class="cb-prev" id="cbPrev"></div><div class="cb-warn" id="cbWarn"></div></div>'
+    + '<label class="span2">' + esc(t('cbFSow')) + '<textarea id="cbSow" rows="4">' + esc(rec ? rec.sow : '') + '</textarea></label></div>'
+    + '<datalist id="cbIds">' + IDX.map(c => '<option value="' + esc(c.id) + '" label="' + esc(c.name) + '"></option>').join('') + '</datalist>'
+    + '<datalist id="cbNames">' + IDX.map(c => '<option value="' + esc(c.name) + '" label="' + esc(c.id) + '"></option>').join('') + '</datalist>'
+    + '<div id="cbErr" class="miss hidden" role="alert"></div>'
+    + '<div class="cb-actions"><button type="button" onclick="$(\'cbDlg\').close()">' + esc(t('cbFCancel')) + '</button><button type="submit" class="primary" id="cbSave">' + esc(t('cbFSave')) + '</button></div></form>';
+  cbRefreshRows(); cbPreview(); cbLinkId();
+  $('cbDlg').showModal();
+}
+
+function cbHint(hit) {
+  const idv = $('cbId').value.trim(), show = !hit && IDX.length && idv.length >= 10;
+  const el = $('cbLink');
+  el.textContent = hit ? t('cbLinked', { n: hit.name + (hit.cat ? ' · ' + hit.cat : '') }) : (show ? t('cbNotLinked') : '');
+  el.className = 'h span2' + (hit ? ' up' : show ? ' warnt' : '');
+}
+function cbLinkId() {
+  const hit = IDX.find(c => c.k === $('cbId').value.trim().toLowerCase());
+  if (hit) $('cbUser').value = hit.name;
+  cbHint(hit);
+}
+function cbLinkUser() {
+  const q = $('cbUser').value.trim().replace(/^@/, '').toLowerCase();
+  const hit = q ? IDX.find(c => c.n === q) : null;
+  if (hit) $('cbId').value = hit.id;
+  cbHint(hit);
+}
+function cbCalc(which) {
+  if (which === 'ag') S.cbForm.agTouched = true;
+  const deal = $('cbDeal').value, cr = $('cbCr').value;
+  if (which !== 'ag' && !S.cbForm.agTouched && deal !== '' && cr !== '') $('cbAg').value = String(Math.max(0, Number(deal) - Number(cr)));
+  cbPreview();
+}
+function cbPreview() {
+  const cur = $('cbCur').value, d = $('cbDeal').value, c = $('cbCr').value, a = $('cbAg').value;
+  const f = x => x === '' || isNaN(Number(x)) ? '—' : fmtCur(Number(x), cur);
+  $('cbPrev').textContent = [t('cbFDeal') + ' ' + f(d), t('cbFCr') + ' ' + f(c), t('cbFAg') + ' ' + f(a)].join(' · ');
+  $('cbWarn').textContent = d !== '' && c !== '' && a !== '' && Number(c) + Number(a) > Number(d) + 1e-9 ? t('cbWarnSum') : '';
+}
+
+function cbCollect() {
+  const rec = {
+    id: S.cbForm.id, month: $('cbMonthIn').value, currency: $('cbCur').value,
+    channelId: $('cbId').value.trim(), username: $('cbUser').value.trim(), deliverables: {},
+    dealValue: $('cbDeal').value, creatorRevenue: $('cbCr').value, agencyRevenue: $('cbAg').value, sow: $('cbSow').value.trim()
+  };
+  S.cbForm.rows.forEach(r => { if (r.type) rec.deliverables[r.type] = (rec.deliverables[r.type] || 0) + Number(r.qty || 0); });
+  return rec;
+}
+function cbValidate(rec) {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(rec.month)) return t('cbErrMonth');
+  if (!/^UC[\w-]{22}$/.test(rec.channelId)) return t('cbErrId');
+  if (!rec.username) return t('cbErrUser');
+  const types = S.cbForm.rows.map(r => r.type).filter(Boolean);
+  if (new Set(types).size !== types.length) return t('cbErrDup');
+  const q = Object.values(rec.deliverables);
+  if (!q.length || q.some(n => !Number.isInteger(n) || n < 0) || !q.some(n => n >= 1)) return t('cbErrDel');
+  for (const [k, lbl] of [['dealValue', 'cbFDeal'], ['creatorRevenue', 'cbFCr'], ['agencyRevenue', 'cbFAg']]) {
+    const n = Number(rec[k]);
+    if (rec[k] === '' || !isFinite(n) || n < 0) return t('cbErrNum', { f: t(lbl) });
+  }
+  if (!rec.sow) return t('cbErrSow');
+  return '';
+}
+
+async function cbPost(action, payload) {
+  const res = await fetch('/api/data?action=' + action, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'dashboard' },
+    body: JSON.stringify(payload)
+  });
+  if (res.status === 401) { showLogin(); throw new Error(t('loginNeeded')); }
+  let data = {};
+  try { data = await res.json(); } catch (x) {}
+  if (!res.ok || data.error) throw new Error(data.error || 'HTTP ' + res.status);
+  return data;
+}
+
+async function cbSubmit(e) {
+  e.preventDefault();
+  const rec = cbCollect(), err = cbValidate(rec), box = $('cbErr'), btn = $('cbSave');
+  if (err) { box.textContent = err; box.classList.remove('hidden'); return; }
+  box.classList.add('hidden'); btn.disabled = true; btn.textContent = t('cbSaving');
+  try {
+    await cbPost('collab-save', rec);
+    $('cbDlg').close();
+    await loadCollab(true);
+  } catch (x) {
+    box.textContent = x.message || String(x); box.classList.remove('hidden');
+    btn.disabled = false; btn.textContent = t('cbFSave');
+  }
+}
+
+async function cbDelete(id) {
+  if (!confirm(t('cbConfirmDelete'))) return;
+  try {
+    await cbPost('collab-delete', { id });
+    await loadCollab(true);
+  } catch (x) { alert(x.message || String(x)); }
 }
 
 /* ----- UPLOAD PATTERN (consecutive months) ----- */
@@ -1988,9 +2363,11 @@ function setRevMonth(m) {
   revRender();
 }
 
-function revChart(ms, tot, og, selectedMonth, bon) {
+function revChart(ms, tot, og, selectedMonth, bon, col) {
   const W = 680, H = 155, L = 56, R = 14, T = 12, B = 36, pw = W - L - R, ph = H - T - B, st = pw / ms.length;
-  const gd = tot.map(x => x * rate()), gb = bon.map(x => x * rate()), gmax = niceStep(Math.max(0, ...gd) / 4) * 4, bw = Math.min(46, st * 0.54);
+  col = col || ms.map(() => 0);
+  const gd = tot.map(x => x * rate()), gb = bon.map(x => x * rate()), gc = col.map(x => x * rate());
+  const gmax = niceStep(Math.max(0, ...gd) / 4) * 4, bw = Math.min(46, st * 0.54);
   let s = '';
   for (let k = 0; k <= 4; k++) {
     const y = T + ph - ph * k / 4;
@@ -1998,13 +2375,15 @@ function revChart(ms, tot, og, selectedMonth, bon) {
       + '<text x="' + (L - 6) + '" y="' + f1(y + 3.5) + '" text-anchor="end" class="ax">' + compact(gmax * k / 4) + '</text>';
   }
   ms.forEach((m, i) => {
-    const cx = L + st * (i + 0.5), hT = gd[i] / gmax * ph, hB = gb[i] / gmax * ph, hA = hT - hB, o = m === og;
+    const cx = L + st * (i + 0.5), hT = gd[i] / gmax * ph, hB = gb[i] / gmax * ph, hC = gc[i] / gmax * ph, hA = Math.max(0, hT - hB - hC), o = m === og;
     const isSel = selectedMonth === m, isDim = selectedMonth !== 'ALL' && !isSel;
     const cls = 'bar' + (o ? ' og' : '') + (isSel ? ' sel' : '') + (isDim ? ' dim' : '');
-    const tip = esc(mName(m) + ': ' + money(tot[i]) + (bon[i] ? ' (' + t('bonusCard') + ' ' + money(bon[i]) + ')' : '') + (o ? ' (' + t('ongoing') + ')' : ''));
+    const tip = esc(mName(m) + ': ' + money(tot[i]) + (bon[i] ? ' (' + t('bonusCard') + ' ' + money(bon[i]) + ')' : '') + (col[i] ? ' (' + t('cbLegend') + ' ' + money(col[i]) + ')' : '') + (o ? ' (' + t('ongoing') + ')' : ''));
     const click = 'onclick="setRevMonth(\'' + m + '\')"';
-    s += '<rect style="cursor:pointer" ' + click + ' x="' + f1(cx - bw / 2) + '" y="' + f1(T + ph - hA) + '" width="' + f1(bw) + '" height="' + f1(hA) + '" rx="2" class="' + cls + '"><title>' + tip + '</title></rect>';
-    if (hB > 0) s += '<rect style="cursor:pointer" ' + click + ' x="' + f1(cx - bw / 2) + '" y="' + f1(T + ph - hT) + '" width="' + f1(bw) + '" height="' + f1(hB) + '" rx="2" class="' + cls + ' bn"><title>' + tip + '</title></rect>';
+    const rect = (y, hh, extra) => '<rect style="cursor:pointer" ' + click + ' x="' + f1(cx - bw / 2) + '" y="' + f1(y) + '" width="' + f1(bw) + '" height="' + f1(hh) + '" rx="2" class="' + cls + extra + '"><title>' + tip + '</title></rect>';
+    s += rect(T + ph - hA, hA, '');
+    if (hB > 0) s += rect(T + ph - hA - hB, hB, ' bn');
+    if (hC > 0) s += rect(T + ph - hT, hC, ' cb');
     s += '<text style="cursor:pointer;font-weight:' + (isSel ? '700' : '400') + '" ' + click + ' x="' + f1(cx) + '" y="' + (H - B + 14) + '" text-anchor="middle" class="ax">' + mShort(m) + '</text>'
       + (o ? '<text x="' + f1(cx) + '" y="' + (H - B + 25) + '" text-anchor="middle" class="ax og-t">' + esc(t('ongoing')) + '</text>' : '');
   });
@@ -2026,35 +2405,54 @@ function revRender() {
   const activeMs = sel === 'ALL' ? ms : [sel];
   const last = activeMs[activeMs.length - 1];
 
+  // Paid collaborations: agency revenue per creator and month, converted to USD (the base currency of this page)
+  const MN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const ckMonth = ym => { const q = /^(\d{4})-(\d{2})$/.exec(ym || ''); return q && Number(q[1]) === Number(r.year) ? MN[Number(q[2]) - 1] : ''; };
+  const collabBy = {}, collabAll = {};
+  (r.collab || []).forEach(x => {
+    const usd = x.currency === 'USD' ? x.agency : x.agency / activeFx(), mo = ckMonth(x.month);
+    collabAll[x.id] = (collabAll[x.id] || 0) + usd;
+    if (mo) { collabBy[x.id] = collabBy[x.id] || {}; collabBy[x.id][mo] = (collabBy[x.id][mo] || 0) + usd; }
+  });
+  const known = {};
+  r.creators.forEach(c => { known[c.id] = 1; });
+  const extra = (r.collab || []).filter((x, i, a) => !known[x.id] && a.findIndex(y => y.id === x.id) === i)
+    .map(x => ({ id: x.id, name: x.username, category: '', gmv: {}, videos: {}, bonus: 0, bonusMonth: '' }));
+  const creators = r.creators.concat(extra);
   const fullGmvT = {};
   const fullColT = {};
   ms.forEach(m => {
-    fullGmvT[m] = r.creators.reduce((s, c) => s + (c.gmv[m] || 0), 0);
+    fullGmvT[m] = creators.reduce((s, c) => s + (c.gmv[m] || 0), 0);
     fullColT[m] = fullGmvT[m] * r.rate;
   });
 
   const periodOverallGmv = activeMs.reduce((s, m) => s + fullGmvT[m], 0);
   const ytdOverallGmv = ms.reduce((s, m) => s + fullGmvT[m], 0);
 
-  let rows = r.creators.map(c => {
+  let rows = creators.map(c => {
     const v = {};
     let periodSum = 0;
     ms.forEach(m => { v[m] = (c.gmv[m] || 0) * r.rate; });
     activeMs.forEach(m => { periodSum += v[m]; });
-    return { c, v, t: periodSum, b: (c.bonus > 0 && (sel === 'ALL' || c.bonusMonth === sel)) ? c.bonus : 0 };
+    const kp = sel === 'ALL' ? (collabAll[c.id] || 0) : ((collabBy[c.id] || {})[sel] || 0);
+    return { c, v, t: periodSum, b: (c.bonus > 0 && (sel === 'ALL' || c.bonusMonth === sel)) ? c.bonus : 0, k: kp };
   });
 
   const periodGrand = activeMs.reduce((s, m) => s + fullColT[m], 0);
   const earners = rows.filter(x => x.t > 0).length, all = rows.length;
   const qs = S.rq.toLowerCase();
   const inPeriod = c => c.bonus > 0 && (sel === 'ALL' || c.bonusMonth === sel);
-  const bonusN = r.creators.filter(inPeriod).length, bonusTotal = r.creators.reduce((s, c) => s + (inPeriod(c) ? c.bonus : 0), 0);
+  const bonusN = creators.filter(inPeriod).length, bonusTotal = creators.reduce((s, c) => s + (inPeriod(c) ? c.bonus : 0), 0);
   const bonusM = {};
-  ms.forEach(m => { bonusM[m] = r.creators.reduce((s, c) => s + (c.bonus > 0 && c.bonusMonth === m ? c.bonus : 0), 0); });
-  rows = rows.filter(x => (!S.ronly || x.t > 0 || x.b > 0) && (!qs || (x.c.name + ' ' + x.c.category).toLowerCase().includes(qs)));
+  ms.forEach(m => { bonusM[m] = creators.reduce((s, c) => s + (c.bonus > 0 && c.bonusMonth === m ? c.bonus : 0), 0); });
+  const collabM = {};
+  ms.forEach(m => { collabM[m] = creators.reduce((s, c) => s + ((collabBy[c.id] || {})[m] || 0), 0); });
+  const collabTotal = creators.reduce((s, c) => s + (sel === 'ALL' ? (collabAll[c.id] || 0) : ((collabBy[c.id] || {})[sel] || 0)), 0);
+  const collabN = (r.collab || []).filter(x => sel === 'ALL' || ckMonth(x.month) === sel).length;
+  rows = rows.filter(x => (!S.ronly || x.t > 0 || x.b > 0 || x.k > 0) && (!qs || (x.c.name + ' ' + x.c.category).toLowerCase().includes(qs)));
 
-  if (S.rsort !== 'name' && S.rsort !== 'total' && S.rsort !== 'bonus' && activeMs.indexOf(S.rsort) === -1) S.rsort = 'total';
-  const key = S.rsort === 'name' ? x => x.c.name.toLowerCase() : S.rsort === 'total' ? x => x.t : S.rsort === 'bonus' ? x => x.b : x => x.v[S.rsort] || 0;
+  if (S.rsort !== 'name' && S.rsort !== 'total' && S.rsort !== 'bonus' && S.rsort !== 'collab' && activeMs.indexOf(S.rsort) === -1) S.rsort = 'total';
+  const key = S.rsort === 'name' ? x => x.c.name.toLowerCase() : S.rsort === 'total' ? x => x.t : S.rsort === 'bonus' ? x => x.b : S.rsort === 'collab' ? x => x.k : x => x.v[S.rsort] || 0;
   rows.sort((p, z) => (key(p) > key(z) ? 1 : key(p) < key(z) ? -1 : 0) * S.rdir);
   const th = (k, txt) => '<th data-sort="' + k + '" class="' + (S.rsort === k ? 'on' : '') + '">' + txt + (S.rsort === k ? (S.rdir < 0 ? ' ↓' : ' ↑') : '') + '</th>';
 
@@ -2095,22 +2493,24 @@ function revRender() {
     + '<div class="stat"><b>' + money(periodOverallGmv) + '</b><span>' + esc(t('overallGmvCard')) + ' — ' + esc(periodLabel) + '</span>' + gmvSubHtml + '</div>'
     + '<div class="stat"><b>' + earners + ' / ' + all + '</b><span>' + esc(t('creatorsGenRev')) + '</span><small class="none">' + (all ? Math.round(earners / all * 100) : 0) + '% ' + esc(t('activeRate')) + '</small></div>'
     + '<div class="stat"><b>' + (earners ? money(periodGrand / earners) : '—') + '</b><span>' + esc(t('avgPerRevCreator')) + '</span></div></div>'
-    + '<div class="stats rev-stats" style="grid-template-columns:repeat(2,1fr)">'
+    + '<div class="stats rev-stats" style="grid-template-columns:repeat(3,1fr)">'
     + '<div class="stat"><b class="rev-val">' + money(bonusTotal) + '</b><span>' + esc(t('bonusCard')) + ' — ' + esc(periodLabel) + '</span><small class="none">' + esc(t('bonusCardSub', { n: bonusN, b: money(r.bonus || 0) })) + '</small><small class="none">' + esc(t('bonusCardNote')) + '</small></div>'
-    + '<div class="stat"><b class="rev-val">' + money(periodGrand + bonusTotal) + '</b><span>' + esc(t('totalAgency')) + ' — ' + esc(periodLabel) + '</span><small class="none">' + esc(t('totalAgencySub', { pc: pc, a: money(periodGrand), b: money(bonusTotal) })) + '</small></div></div>'
+    + '<div class="stat"><b class="rev-val">' + money(collabTotal) + '</b><span>' + esc(t('cbRevCard')) + ' — ' + esc(periodLabel) + '</span><small class="none">' + esc(t('cbRevCardSub', { n: collabN })) + '</small></div>'
+    + '<div class="stat"><b class="rev-val">' + money(periodGrand + bonusTotal + collabTotal) + '</b><span>' + esc(t('totalAgency')) + ' — ' + esc(periodLabel) + '</span><small class="none">' + esc(t('totalAgencySub3', { pc: pc, a: money(periodGrand), b: money(bonusTotal), c: money(collabTotal) })) + '</small></div></div>'
     + '<div class="card">'
     + '<div class="top"><span class="card-title" style="margin:0">' + esc(t('revTrendTitle')) + ' <span class="h" style="font-weight:400;margin-left:8px">' + esc(t('clickBarHint')) + '</span></span></div>'
-    + '<div class="legend"><span><i style="background:var(--accent)"></i>' + esc(t('revCardLabel', { pc: pc })) + '</span><span><i style="background:var(--vid)"></i>' + esc(t('bonusCard')) + '</span></div>'
-    + '<div class="chartbox">' + revChart(ms, ms.map(m => fullColT[m] + bonusM[m]), og, sel, ms.map(m => bonusM[m])) + '</div>'
+    + '<div class="legend"><span><i style="background:var(--accent)"></i>' + esc(t('revCardLabel', { pc: pc })) + '</span><span><i style="background:var(--vid)"></i>' + esc(t('bonusCard')) + '</span><span><i style="background:var(--gold)"></i>' + esc(t('cbLegend')) + '</span></div>'
+    + '<div class="chartbox">' + revChart(ms, ms.map(m => fullColT[m] + bonusM[m] + collabM[m]), og, sel, ms.map(m => bonusM[m]), ms.map(m => collabM[m])) + '</div>'
     + '</div>'
     + (rows.length
-      ? '<div class="card scroll"><table class="rt"><thead><tr>' + th('name', esc(t('creator'))) + activeMs.map(m => th(m, mShort(m) + (m === og ? '<span class="pill">' + esc(t('ongoing')) + '</span>' : ''))).join('') + (activeMs.length > 1 ? th('total', esc(t('total'))) : '') + th('bonus', esc(t('bonusCol'))) + '</tr></thead><tbody>'
+      ? '<div class="card scroll"><table class="rt"><thead><tr>' + th('name', esc(t('creator'))) + activeMs.map(m => th(m, mShort(m) + (m === og ? '<span class="pill">' + esc(t('ongoing')) + '</span>' : ''))).join('') + (activeMs.length > 1 ? th('total', esc(t('total'))) : '') + th('bonus', esc(t('bonusCol'))) + th('collab', esc(t('cbCol'))) + '</tr></thead><tbody>'
         + rows.map(x => '<tr><td>' + esc(x.c.name) + (x.c.category ? '<div class="h">' + esc(x.c.category) + '</div>' : '') + '</td>'
           + activeMs.map(m => '<td>' + (x.v[m] ? money(x.v[m]) : '<span class="none">—</span>') + '</td>').join('')
           + (activeMs.length > 1 ? '<td><b>' + (x.t ? money(x.t) : '—') + '</b></td>' : '')
-          + '<td>' + (x.b ? money(x.b) + (sel === 'ALL' && x.c.bonusMonth ? '<div class="h">' + esc(mName(x.c.bonusMonth)) + '</div>' : '') : '<span class="none">—</span>') + '</td></tr>').join('')
-        + '<tr class="tot"><td>' + esc(t('allCreators')) + '</td>' + activeMs.map(m => '<td>' + money(fullColT[m]) + '</td>').join('') + (activeMs.length > 1 ? '<td>' + money(periodGrand) + '</td>' : '') + '<td>' + money(bonusTotal) + '</td></tr>'
-        + '<tr class="tot" style="background:#fdfafa;color:var(--muted)"><td>' + esc(t('overallGmvCard')) + ' (100%)</td>' + activeMs.map(m => '<td>' + money(fullGmvT[m]) + '</td>').join('') + (activeMs.length > 1 ? '<td>' + money(periodOverallGmv) + '</td>' : '') + '<td></td></tr>'
+          + '<td>' + (x.b ? money(x.b) + (sel === 'ALL' && x.c.bonusMonth ? '<div class="h">' + esc(mName(x.c.bonusMonth)) + '</div>' : '') : '<span class="none">—</span>') + '</td>'
+          + '<td>' + (x.k ? money(x.k) : '<span class="none">—</span>') + '</td></tr>').join('')
+        + '<tr class="tot"><td>' + esc(t('allCreators')) + '</td>' + activeMs.map(m => '<td>' + money(fullColT[m]) + '</td>').join('') + (activeMs.length > 1 ? '<td>' + money(periodGrand) + '</td>' : '') + '<td>' + money(bonusTotal) + '</td><td>' + money(collabTotal) + '</td></tr>'
+        + '<tr class="tot" style="background:#fdfafa;color:var(--muted)"><td>' + esc(t('overallGmvCard')) + ' (100%)</td>' + activeMs.map(m => '<td>' + money(fullGmvT[m]) + '</td>').join('') + (activeMs.length > 1 ? '<td>' + money(periodOverallGmv) + '</td>' : '') + '<td></td><td></td></tr>'
         + '</tbody></table></div>'
       : '<div class="card"><div class="empty">' + esc(t('noMatchFilter')) + '</div></div>')
     + '<div class="h">' + esc(t('showingOf', { a: rows.length, b: all, pc: pc, fx: new Intl.NumberFormat('id-ID').format(activeFx()) })) + '</div>';
