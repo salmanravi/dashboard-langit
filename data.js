@@ -9,8 +9,8 @@
 import crypto from 'crypto';
 
 const MAX_AGE = 60 * 60 * 12; // stay signed in for 12 hours
-const ACTIONS = ['find', 'index', 'revenue', 'target'];
-const VERSION = '2026-11-24-target'; // open /api/data?action=ping to see which version is live
+const ACTIONS = ['find', 'index', 'revenue', 'target', 'collab'];
+const VERSION = '2026-12-collab'; // open /api/data?action=ping to see which version is live
 
 const sha = s => crypto.createHash('sha256').update(String(s)).digest();
 const same = (a, b) => crypto.timingSafeEqual(sha(a), sha(b));
@@ -99,6 +99,19 @@ async function handle(req, res) {
 
   const session = readToken(req);
   if (!session) return res.status(401).json({ error: 'Unauthorized' });
+  if (action === 'collab-save' || action === 'collab-delete') { // staff writes go to Apps Script with the verified username
+    if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+    if (req.headers['x-requested-with'] !== 'dashboard') return res.status(403).json({ error: 'Forbidden' });
+    let out;
+    try {
+      out = await apps({ action: action === 'collab-save' ? 'collabSave' : 'collabDelete', user: session.u, record: body(req) });
+    } catch (e) { return res.status(502).json({ error: e.message }); }
+    if (out && out.error === 'Unauthorized') { // removed from the USERS sheet
+      res.setHeader('Set-Cookie', cookie('', 0));
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+    return res.status(out && out.error ? 400 : 200).json(out || {});
+  }
   if (ACTIONS.indexOf(action) < 0) return res.status(400).json({ error: 'Unknown action: ' + action + ' (api/data.js versi ' + VERSION + ', aksi yang dikenal: ' + ACTIONS.join(', ') + ')' });
 
   const url = new URL(env.APPS_SCRIPT_URL);
