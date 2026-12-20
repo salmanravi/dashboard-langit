@@ -504,7 +504,7 @@ tr.link{cursor:pointer}tr.link:hover td{background:#fdf2f2}
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button onclick="loadCollab(true)" data-i18n="btnRefresh">Muat Ulang</button>
-            <button class="primary" onclick="cbOpen('')" data-i18n="cbAdd">+ Tambah Kerja Sama</button>
+            <button class="primary" onclick="window.cbOpen('')" data-i18n="cbAdd">+ Tambah Kerja Sama</button>
           </div>
         </div>
         <div id="cbOut"><div class="empty" data-i18n="cbLoading">Memuat data kerja sama…</div></div>
@@ -1708,7 +1708,7 @@ function cbRender() {
         + '<td class="num">' + amt(x, 'dealValue') + '</td><td class="num">' + amt(x, 'creatorRevenue') + '</td><td class="num"><b>' + amt(x, 'agencyRevenue') + '</b></td>'
         + '<td><details class="sow"><summary>' + esc(x.sow) + '</summary><div>' + esc(x.sow) + '</div></details></td>'
         + '<td>' + esc(x.createdBy) + '<span class="pat-sub">' + esc((x.createdAt || '').slice(0, 10)) + '</span></td>'
-        + '<td class="act">' + (x.canEdit ? '<button onclick="cbOpen(\'' + esc(x.id) + '\')">' + esc(t('cbEdit')) + '</button><button onclick="cbDelete(\'' + esc(x.id) + '\')">' + esc(t('cbDelete')) + '</button>' : '') + '</td></tr>').join('')
+        + '<td class="act">' + (x.canEdit ? '<button onclick="window.cbOpen(\'' + esc(x.id) + '\')">' + esc(t('cbEdit')) + '</button><button onclick="window.cbDelete(\'' + esc(x.id) + '\')">' + esc(t('cbDelete')) + '</button>' : '') + '</td></tr>').join('')
       + '</tbody></table></div>'
     : '<div class="card"><div class="empty">' + esc(t('cbEmpty')) + '</div></div>';
   $('cbOut').innerHTML = stats + tools + table + '<div class="h">' + esc(t(d.me.role === 'admin' ? 'cbRoleAdmin' : 'cbRoleStaff')) + '</div>';
@@ -1720,15 +1720,15 @@ function cbRowsHtml() {
   const types = S.cb.deliverables, rows = S.cbForm.rows;
   return rows.map((r, i) => {
     const used = rows.filter((x, j) => j !== i).map(x => x.type);
-    return '<div class="cb-row"><select aria-label="' + esc(t('cbFType')) + '" onchange="cbRowType(' + i + ',this.value)"><option value="">' + esc(t('cbFType')) + '</option>'
+    return '<div class="cb-row"><select aria-label="' + esc(t('cbFType')) + '" onchange="window.cbRowType(' + i + ',this.value)"><option value="">' + esc(t('cbFType')) + '</option>'
       + types.map(k => '<option value="' + esc(k) + '"' + (r.type === k ? ' selected' : '') + (used.indexOf(k) > -1 ? ' disabled' : '') + '>' + esc(k) + '</option>').join('')
       + '</select><input type="number" min="1" step="1" inputmode="numeric" placeholder="' + esc(t('cbFQty')) + '" value="' + esc(r.qty) + '" oninput="S.cbForm.rows[' + i + '].qty=this.value" aria-label="' + esc(t('cbFQty')) + '">'
-      + (rows.length > 1 ? '<button type="button" class="cb-x" onclick="cbDelRow(' + i + ')" aria-label="Remove">✕</button>' : '<span></span>') + '</div>';
+      + (rows.length > 1 ? '<button type="button" class="cb-x" onclick="window.cbDelRow(' + i + ')" aria-label="Remove">✕</button>' : '<span></span>') + '</div>';
   }).join('');
 }
 function cbRefreshRows() {
   $('cbDel').innerHTML = cbRowsHtml();
-  $('cbAddRow').classList.toggle('hidden', S.cbForm.rows.length >= S.cb.deliverables.length);
+  $('cbAddBtn').classList.toggle('hidden', S.cbForm.rows.length >= S.cb.deliverables.length);
 }
 function cbAddRow() { S.cbForm.rows.push({ type: '', qty: '' }); cbRefreshRows(); }
 function cbDelRow(i) { S.cbForm.rows.splice(i, 1); cbRefreshRows(); }
@@ -1742,17 +1742,17 @@ function cbOpen(id) {
   S.cbForm = { id: rec ? rec.id : '', rows: rows.length ? rows : [{ type: '', qty: '' }], agTouched: !!rec };
   const dt = new Date(), ym = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0');
   const v = (x, fb) => esc(x == null ? fb : x);
-  $('cbDlg').innerHTML = '<form class="cb-form" onsubmit="cbSubmit(event)" novalidate>'
+  $('cbDlg').innerHTML = '<form class="cb-form" onsubmit="window.cbSubmit(event)" novalidate>'
     + '<h3>' + esc(t(rec ? 'cbFormEdit' : 'cbFormAdd')) + '</h3><div class="cb-grid">'
     + '<label>' + esc(t('cbFMonth')) + '<input type="month" id="cbMonthIn" value="' + v(rec && rec.month, ym) + '"></label>'
-    + '<label>' + esc(t('cbFCur')) + '<select id="cbCur" onchange="cbPreview()">' + d.currencies.map(c => '<option' + ((rec ? rec.currency : 'IDR') === c ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select></label>'
-    + '<label class="span2">' + esc(t('cbFId')) + '<input id="cbId" list="cbIds" autocomplete="off" placeholder="UC…" value="' + v(rec && rec.channelId, '') + '" oninput="cbLinkId()"></label>'
-    + '<label class="span2">' + esc(t('cbFUser')) + '<input id="cbUser" list="cbNames" autocomplete="off" placeholder="@username" value="' + v(rec && rec.username, '') + '" oninput="cbLinkUser()"></label>'
+    + '<label>' + esc(t('cbFCur')) + '<select id="cbCur" onchange="window.cbPreview()">' + d.currencies.map(c => '<option' + ((rec ? rec.currency : 'IDR') === c ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select></label>'
+    + '<label class="span2">' + esc(t('cbFId')) + '<input id="cbId" list="cbIds" autocomplete="off" placeholder="UC…" value="' + v(rec && rec.channelId, '') + '" oninput="window.cbLinkId()"></label>'
+    + '<label class="span2">' + esc(t('cbFUser')) + '<input id="cbUser" list="cbNames" autocomplete="off" placeholder="@username" value="' + v(rec && rec.username, '') + '" oninput="window.cbLinkUser()"></label>'
     + '<div id="cbLink" class="h span2"></div>'
-    + '<div class="span2"><label>' + esc(t('cbFDel')) + '</label><div id="cbDel"></div><button type="button" id="cbAddRow" onclick="cbAddRow()" style="margin-top:8px">' + esc(t('cbFAddRow')) + '</button></div>'
-    + '<label>' + esc(t('cbFDeal')) + '<input type="number" min="0" step="any" id="cbDeal" value="' + v(rec && rec.dealValue, '') + '" oninput="cbCalc(\'deal\')"></label>'
-    + '<label>' + esc(t('cbFCr')) + '<input type="number" min="0" step="any" id="cbCr" value="' + v(rec && rec.creatorRevenue, '') + '" oninput="cbCalc(\'cr\')"></label>'
-    + '<label class="span2">' + esc(t('cbFAg')) + '<input type="number" min="0" step="any" id="cbAg" value="' + v(rec && rec.agencyRevenue, '') + '" oninput="cbCalc(\'ag\')"></label>'
+    + '<div class="span2"><label>' + esc(t('cbFDel')) + '</label><div id="cbDel"></div><button type="button" id="cbAddBtn" onclick="window.cbAddRow()" style="margin-top:8px">' + esc(t('cbFAddRow')) + '</button></div>'
+    + '<label>' + esc(t('cbFDeal')) + '<input type="number" min="0" step="any" id="cbDeal" value="' + v(rec && rec.dealValue, '') + '" oninput="window.cbCalc(\'deal\')"></label>'
+    + '<label>' + esc(t('cbFCr')) + '<input type="number" min="0" step="any" id="cbCr" value="' + v(rec && rec.creatorRevenue, '') + '" oninput="window.cbCalc(\'cr\')"></label>'
+    + '<label class="span2">' + esc(t('cbFAg')) + '<input type="number" min="0" step="any" id="cbAg" value="' + v(rec && rec.agencyRevenue, '') + '" oninput="window.cbCalc(\'ag\')"></label>'
     + '<div class="span2"><div class="cb-prev">' + esc(t('cbFAgAuto')) + '</div><div class="cb-prev" id="cbPrev"></div><div class="cb-warn" id="cbWarn"></div></div>'
     + '<label class="span2">' + esc(t('cbFSow')) + '<textarea id="cbSow" rows="4">' + esc(rec ? rec.sow : '') + '</textarea></label></div>'
     + '<datalist id="cbIds">' + IDX.map(c => '<option value="' + esc(c.id) + '" label="' + esc(c.name) + '"></option>').join('') + '</datalist>'
